@@ -10,7 +10,7 @@ Built on [Glaze](https://glazeapp.com), a framework for building native macOS ap
 
 ---
 
-## ✨ Features
+## Features
 
 - **Territory maps, not file trees** — a squarified-treemap layout where a 4GB video folder is a continent and a 12KB text file is a pebble.
 - **Terrain by file type** — folders, code, media, documents, archives, audio, system files, and unknowns each get a distinct color palette and radial terrain shading.
@@ -35,7 +35,7 @@ Built on [Glaze](https://glazeapp.com), a framework for building native macOS ap
 
 ---
 
-## 🏗️ Architecture
+## Architecture
 
 Cartographer is a **Glaze app**: a Node.js backend with access to native macOS APIs, and a React/Vite frontend that renders inside a WebView. The two communicate over a sandboxed JSON-RPC IPC bridge — the frontend never touches the filesystem directly.
 
@@ -213,7 +213,7 @@ function partitionForClustering(children: FsNode[]): { visible: FsNode[]; cluste
 
 ---
 
-## 🚀 Getting started
+## Getting started
 
 Cartographer is built and run through the [Glaze](https://glazeapp.com) toolchain, which handles native bundling, IPC wiring, and the WKWebView shell for you.
 
@@ -231,7 +231,7 @@ npm run build          # production build
 
 ---
 
-## 🍴 Forking & contributing
+## Forking & contributing
 
 Cartographer is a good example app to fork if you want to build your own native-feeling macOS visualization tool. To get oriented:
 
@@ -252,15 +252,3 @@ Cartographer is a good example app to fork if you want to build your own native-
 - **Keyboard-only navigation** — arrow keys to move between sibling territories, Enter to drill in, for full accessibility.
 
 Pull requests are welcome — please keep changes scoped and match the existing code style (see `main/tsconfig.json` / root `tsconfig.json` for strict-mode settings, and run `npm run lint && npm run type-check` before submitting).
-
----
-
-## 📄 License
-
-No license has been specified for this project yet. If you intend to reuse or distribute this code, please contact the author first.
-
----
-
-<p align="center">
-  Built by <a href="https://harishkotra.me">Harish Kotra</a> · <a href="https://dailybuild.xyz">Checkout my other builds</a>
-</p>

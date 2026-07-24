@@ -3,7 +3,7 @@
   "name": "cartographer",
   "version": "1.0.0",
   "productName": "Cartographer",
-  "description": "Explore your files as an interactive",
+  "description": "Visual file navigation made simple.",
   "iconDescription": "A macOS file system visualization app that transforms directories into beautiful, zoomable geographic maps where folder size becomes landmass area and file types become distinct terrain textures. Users navigate their computer's storage like exploring a physical map. Think of an aged parchment map with a glowing location pin, a compass rose, or territories marked with warm terrain colors. Aesthetic: vintage cartography, hand-drawn, warm parchment tones, exploration-focused.",
   "private": true,
   "type": "module",
@@ -61,6 +61,6 @@
     "host": {
       "minVersion": "0.11.1.0"
     },
-    "updatedAt": 1784891313933
+    "updatedAt": 1784895964567
   }
 }
