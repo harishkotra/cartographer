@@ -105,8 +105,10 @@ function squarifyRects<T>(items: Weighted<T>[], rect: Rect): TreemapResult<T>[] 
 }
 
 /**
- * Lay out `nodes` inside `rect` as a squarified treemap, sorted by size descending.
- * Items with zero (or negative) size still receive a minimum-area pebble so they render visibly.
+ * Lay out `nodes` inside `rect` as a squarified treemap, preserving the caller's ordering.
+ * Region *area* always maps to size (via `getSize`) so landmass stays proportional, but the
+ * incoming order controls arrangement — this is what lets the Size/Date/Name sort toggle
+ * visibly rearrange the map. Items with zero size still get a minimum-area pebble.
  */
 export function layoutTreemap<T>(
   nodes: T[],
@@ -121,8 +123,8 @@ export function layoutTreemap<T>(
   const minAreaFraction = options?.minAreaFraction ?? MIN_AREA_FRACTION_DEFAULT;
   const totalRectArea = rect.w * rect.h;
 
-  const sorted = [...nodes].sort((a, b) => getSize(b) - getSize(a));
-  const rawWeights = sorted.map((n) => Math.max(getSize(n), 1));
+  const ordered = nodes;
+  const rawWeights = ordered.map((n) => Math.max(getSize(n), 1));
   const totalWeight = rawWeights.reduce((s, w) => s + w, 0);
 
   // Compute proportional areas, then floor tiny items up to a minimum and renormalize
@@ -134,6 +136,6 @@ export function layoutTreemap<T>(
   const scale = flooredSum > 0 ? totalRectArea / flooredSum : 0;
   const areas = flooredAreas.map((a) => a * scale);
 
-  const weighted: Weighted<T>[] = sorted.map((item, i) => ({ item, area: areas[i] }));
+  const weighted: Weighted<T>[] = ordered.map((item, i) => ({ item, area: areas[i] }));
   return squarifyRects(weighted, rect);
 }
