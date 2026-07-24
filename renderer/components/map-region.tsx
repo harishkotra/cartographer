@@ -1,5 +1,5 @@
 import type { DragEvent } from "react";
-import { Lock, Waves, ArrowDownToLine } from "lucide-react";
+import { Lock, Waves, ArrowDownToLine, Layers } from "lucide-react";
 import type { FsNode } from "../lib/fs-api";
 import type { PositionedRegion } from "../lib/regions";
 import { getTerrain, elevatedStroke } from "../lib/terrain";
@@ -61,6 +61,7 @@ export function MapRegion({
   const fontSize = clamp(Math.sqrt(area) * 0.15, 8, 20) / Math.max(scale, 0.001);
 
   const rawLabel = node.error ? "Lost at sea" : node.empty ? "Empty" : isDeepTerritory ? "Dive Deeper" : node.name;
+  const hasIconTreatment = node.locked || node.error || isDeepTerritory || node.isCluster;
   // Truncate to what the region can actually hold at the current zoom.
   const fontScreenPx = fontSize * scale;
   const maxChars = Math.max(3, Math.floor(wPx / (fontScreenPx * 0.58)));
@@ -70,7 +71,7 @@ export function MapRegion({
   const hoverScale = isHovered && !isDeepTerritory ? 1.03 : 1;
   const transform = `translate(${cx} ${cy}) scale(${hoverScale}) translate(${-cx} ${-cy})`;
 
-  const isValidDropTarget = node.isDirectory && !node.locked;
+  const isValidDropTarget = node.isDirectory && !node.locked && !node.isCluster;
 
   const handleDragOver = (e: DragEvent<SVGGElement>) => {
     if (!isValidDropTarget || !e.dataTransfer.types.includes("Files")) {
@@ -127,9 +128,10 @@ export function MapRegion({
         height={rect.h}
         rx={Math.min(rect.w, rect.h) * 0.04}
         fill={`url(#terrain-grad-${node.kind})`}
-        fillOpacity={terrain.opacity}
+        fillOpacity={node.isCluster ? terrain.opacity * 0.8 : terrain.opacity}
         stroke={strokeColor}
         strokeWidth={Math.max((depth <= 1 ? 0.9 : 0.6) / scale, 0.15)}
+        strokeDasharray={node.isCluster ? `${3 / scale} ${2 / scale}` : undefined}
         filter="url(#cartographer-wobble)"
       />
       {node.locked ? (
@@ -181,12 +183,16 @@ export function MapRegion({
         <g transform={`translate(${cx - 8} ${cy - 10})`}>
           <ArrowDownToLine width={16} height={16} color="#f2ead6" />
         </g>
+      ) : showIcon && node.isCluster ? (
+        <g transform={`translate(${cx - 8} ${cy - 10})`}>
+          <Layers width={16} height={16} color="#f2ead6" />
+        </g>
       ) : null}
 
       {showLabel ? (
         <text
           x={cx}
-          y={showIcon && (node.locked || node.error || isDeepTerritory) ? cy + fontSize * 0.9 : cy + fontSize * 0.35}
+          y={showIcon && hasIconTreatment ? cy + fontSize * 0.9 : cy + fontSize * 0.35}
           textAnchor="middle"
           fontFamily="var(--font-serif, Georgia, serif)"
           fontSize={fontSize}
@@ -199,7 +205,7 @@ export function MapRegion({
     </g>
   );
 
-  if (node.locked || node.error) {
+  if (node.locked || node.error || node.isCluster) {
     return body;
   }
 

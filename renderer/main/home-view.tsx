@@ -143,14 +143,18 @@ export function HomeView() {
 
   const currentNode = drillPath[drillPath.length - 1] ?? null;
 
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+
   const regions = useMemo<PositionedRegion[]>(() => {
     if (!currentNode || containerSize.w <= 0 || containerSize.h <= 0) {
       return [];
     }
-    return buildRegions(currentNode, { x: 0, y: 0, w: containerSize.w, h: containerSize.h }, sortBy);
-  }, [currentNode, containerSize, sortBy]);
-
-  const trimmedQuery = searchQuery.trim().toLowerCase();
+    // Skip clustering while searching so every item stays individually visible/matchable —
+    // a folded-away sibling can't be found or highlighted.
+    return buildRegions(currentNode, { x: 0, y: 0, w: containerSize.w, h: containerSize.h }, sortBy, {
+      clusterSmall: trimmedQuery.length === 0,
+    });
+  }, [currentNode, containerSize, sortBy, trimmedQuery]);
   const matchCount = useMemo(() => {
     if (trimmedQuery.length === 0) {
       return null;

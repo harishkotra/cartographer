@@ -354,14 +354,16 @@ export function MapCanvas({
           }}
         >
           <Text variant="small-strong" color="primary" truncate>
-            {hoveredRegion.node.path}
+            {hoveredRegion.node.isCluster ? hoveredRegion.node.name : hoveredRegion.node.path}
           </Text>
           <Text variant="small" color="secondary">
             {formatBytes(hoveredRegion.node.size)}
-            {hoveredRegion.node.isDirectory ? ` · ${formatCounts(hoveredRegion.node.fileCount, hoveredRegion.node.folderCount)}` : ""}
+            {hoveredRegion.node.isDirectory || hoveredRegion.node.isCluster
+              ? ` · ${formatCounts(hoveredRegion.node.fileCount, hoveredRegion.node.folderCount)}`
+              : ""}
           </Text>
           <Text variant="small" color="tertiary">
-            Modified {formatDate(hoveredRegion.node.mtimeMs)}
+            {hoveredRegion.node.isCluster ? "Smallest items in this territory, combined" : `Modified ${formatDate(hoveredRegion.node.mtimeMs)}`}
           </Text>
         </div>
       ) : null}

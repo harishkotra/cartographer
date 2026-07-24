@@ -39,6 +39,10 @@ export interface FsNode {
   truncated?: boolean;
   /** Direct children. Omitted for files and for truncated directories. */
   children?: FsNode[];
+  /** Synthetic "+N more" aggregate built client-side to collapse many small siblings into one cell — never set by the scanner. */
+  isCluster?: boolean;
+  /** Number of original items folded into this node. Only set when `isCluster` is true. */
+  clusteredCount?: number;
 }
 
 export interface ScanResult {
