@@ -3,7 +3,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { promisify } from "util";
 
-import { clipboard, shell, logger } from "@glaze/core/backend";
+import { app, clipboard, dialog, shell, logger } from "@glaze/core/backend";
 
 const execFileAsync = promisify(execFile);
 
@@ -70,6 +70,31 @@ export async function showFinderGetInfo(targetPath: string): Promise<void> {
     });
     shell.showItemInFolder(targetPath);
   }
+}
+
+/** Prompt for a destination and write a base64 PNG snapshot there. Returns null if canceled. */
+export async function saveSnapshotPng(
+  pngBase64: string,
+  suggestedName: string,
+): Promise<{ path: string } | null> {
+  let downloads: string;
+  try {
+    downloads = app.getPath("downloads");
+  } catch {
+    downloads = app.getPath("home");
+  }
+  const result = await dialog.showSaveDialog({
+    title: "Export Map",
+    defaultPath: path.join(downloads, suggestedName),
+    buttonLabel: "Export",
+    filters: [{ name: "PNG Image", extensions: ["png"] }],
+  });
+  if (result.canceled || !result.filePath) {
+    return null;
+  }
+  await fs.promises.writeFile(result.filePath, Buffer.from(pngBase64, "base64"));
+  logger.info("file-ops", "Saved map snapshot", { path: result.filePath });
+  return { path: result.filePath };
 }
 
 /** Rename an entry in place. Returns the new absolute path. */

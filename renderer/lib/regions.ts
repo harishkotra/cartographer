@@ -33,6 +33,24 @@ function hasMoreToShow(node: FsNode): boolean {
   return node.isDirectory && !node.empty && (node.truncated === true || (!!node.children && node.children.length > 0));
 }
 
+/** Ocean channel carved around each cell so siblings read as distinct islands. Shrinks with depth. */
+function oceanMargin(depth: number): number {
+  if (depth <= 1) return 3;
+  if (depth === 2) return 1.6;
+  if (depth === 3) return 0.9;
+  return 0.5;
+}
+
+function insetRect(r: Rect, m: number): Rect {
+  const w = r.w - m * 2;
+  const h = r.h - m * 2;
+  // Too small to carve a channel without vanishing — leave it packed as a pebble.
+  if (w <= 2 || h <= 2) {
+    return r;
+  }
+  return { x: r.x + m, y: r.y + m, w, h };
+}
+
 /**
  * Recursively lay out `root`'s descendants inside `rect` as nested treemaps, sorted by `sortBy`.
  * Region *area* always reflects size on disk (regardless of sort) so landmass proportions stay meaningful;
@@ -53,20 +71,18 @@ export function buildRegions(
     }
     const ordered = sortNodes(node.children, sortBy);
     const laid = layoutTreemap(ordered, area, (n) => n.size);
-    for (const { item: child, rect: childRect } of laid) {
+    for (const { item: child, rect: cellRect } of laid) {
+      // Carve an ocean channel around the cell so it reads as a distinct island; the same
+      // inset doubles as the nesting "coastline" for the child's own descendants.
+      const rect = insetRect(cellRect, oceanMargin(depth));
+      if (rect.w <= 0 || rect.h <= 0) {
+        continue;
+      }
       const atDepthCap = depth >= maxVisibleDepth;
       const isDeepTerritory = atDepthCap && hasMoreToShow(child);
-      regions.push({ node: child, rect: childRect, depth, isDeepTerritory });
+      regions.push({ node: child, rect, depth, isDeepTerritory });
       if (!isDeepTerritory) {
-        // Inset slightly so a child's own children read as nested "coastline" within the parent.
-        const pad = Math.min(childRect.w, childRect.h) * 0.03;
-        const inset: Rect = {
-          x: childRect.x + pad,
-          y: childRect.y + pad,
-          w: Math.max(childRect.w - pad * 2, 0),
-          h: Math.max(childRect.h - pad * 2, 0),
-        };
-        recurse(child, inset, depth + 1);
+        recurse(child, rect, depth + 1);
       }
     }
   }

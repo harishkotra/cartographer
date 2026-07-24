@@ -14,6 +14,7 @@
  *   fs:trash           invoke  { path }                        -> void
  *   fs:rename          invoke  { path, newName }               -> { path }
  *   fs:move            invoke  { source, destinationDir }      -> { path }
+ *   fs:saveSnapshot    invoke  { pngBase64, suggestedName }    -> { path } | null
  */
 
 import { app, dialog, ipcMain, logger } from "@glaze/core/backend";
@@ -132,6 +133,19 @@ export function registerFsHandlers(): void {
     }
     const path = await fileOps.move(source, destinationDir);
     return { path };
+  });
+
+  ipcMain.handle("fs:saveSnapshot", async (_event, params: unknown): Promise<{ path: string } | null> => {
+    if (typeof params !== "object" || params === null) {
+      throw new Error("Expected { pngBase64, suggestedName }");
+    }
+    const pngBase64 = (params as { pngBase64?: unknown }).pngBase64;
+    const suggestedName = (params as { suggestedName?: unknown }).suggestedName;
+    if (typeof pngBase64 !== "string" || pngBase64.length === 0) {
+      throw new Error("Expected a non-empty pngBase64 string");
+    }
+    const name = typeof suggestedName === "string" && suggestedName.length > 0 ? suggestedName : "cartographer-map.png";
+    return fileOps.saveSnapshotPng(pngBase64, name);
   });
 
   logger.info("handlers", "✓ Cartographer file-system handlers registered");

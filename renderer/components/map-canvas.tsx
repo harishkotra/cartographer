@@ -1,11 +1,11 @@
-import { useCallback, useRef, useState, type PointerEvent, type WheelEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent, type WheelEvent } from "react";
 import { AlertDialog, Dialog, Field, Input, Text } from "@glaze/core/components";
-import { Compass } from "lucide-react";
 import * as fsApi from "../lib/fs-api";
 import type { FsNode } from "../lib/fs-api";
 import { formatBytes, formatCounts, formatDate } from "../lib/format";
 import type { PositionedRegion } from "../lib/regions";
-import { OCEAN_BACKGROUND } from "../lib/terrain";
+import { OCEAN_BACKGROUND, TERRAIN_LEGEND } from "../lib/terrain";
+import { CompassRose } from "./compass-rose";
 import { MapLegend } from "./map-legend";
 import { MapRegion } from "./map-region";
 import { Minimap, type MapTransform } from "./minimap";
@@ -20,6 +20,8 @@ interface MapCanvasProps {
   onDrillInto: (node: FsNode) => void;
   searchQuery: string;
   onMutated: () => void;
+  /** Changes whenever the drill root changes, retriggering the fog-of-war emergence. */
+  emergenceKey: string;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -68,11 +70,27 @@ export function MapCanvas({
   onDrillInto,
   searchQuery,
   onMutated,
+  emergenceKey,
 }: MapCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [hoveredPath, setHoveredPath] = useState<string | null>(null);
   const [dragOverPath, setDragOverPath] = useState<string | null>(null);
   const [pointerPos, setPointerPos] = useState<{ x: number; y: number } | null>(null);
+  const [emerged, setEmerged] = useState(false);
+
+  // Fog-of-war: whenever we enter a new territory, veil the map in mist and let it dissolve
+  // outward from the centre as the new sub-territories settle in.
+  useEffect(() => {
+    setEmerged(false);
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(() => setEmerged(true));
+    });
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+    };
+  }, [emergenceKey]);
 
   const [renameTarget, setRenameTarget] = useState<FsNode | null>(null);
   const [renameValue, setRenameValue] = useState("");
@@ -246,38 +264,86 @@ export function MapCanvas({
         {containerSize.w > 0 ? (
           <svg width="100%" height="100%" viewBox={`0 0 ${containerSize.w} ${containerSize.h}`}>
             <defs>
-              <filter id="cartographer-wobble" x="-30%" y="-30%" width="160%" height="160%">
-                <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="5" result="noise" />
-                <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6" />
+              {/* Large, low-frequency warp → undulating coastline rather than fine grid jitter. */}
+              <filter id="cartographer-wobble" x="-20%" y="-20%" width="140%" height="140%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.018 0.026" numOctaves="2" seed="8" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.2" xChannelSelector="R" yChannelSelector="G" />
               </filter>
+              {/* Per-terrain radial shading: richer interior, lighter coast. */}
+              {TERRAIN_LEGEND.map(({ kind, style }) => (
+                <radialGradient key={kind} id={`terrain-grad-${kind}`} cx="50%" cy="45%" r="75%">
+                  <stop offset="0%" stopColor={style.deep} />
+                  <stop offset="55%" stopColor={style.fill} />
+                  <stop offset="100%" stopColor={style.coast} />
+                </radialGradient>
+              ))}
             </defs>
             <g transform={`translate(${transform.x} ${transform.y}) scale(${transform.scale})`}>
-              {regions.map((region) => (
-                <MapRegion
-                  key={region.node.path}
-                  region={region}
-                  isSelected={selectedPath === region.node.path}
-                  isHovered={hoveredPath === region.node.path}
-                  isDropTarget={dragOverPath === region.node.path}
-                  searchActive={searchActive}
-                  searchMatches={region.node.name.toLowerCase().includes(trimmedQuery)}
-                  scale={transform.scale}
-                  onPointerEnterRegion={(n) => setHoveredPath(n.path)}
-                  onPointerLeaveRegion={() => setHoveredPath((p) => (p === region.node.path ? null : p))}
-                  onRequestRename={(n) => {
-                    setRenameTarget(n);
-                    setRenameValue(n.name);
-                  }}
-                  onRequestTrash={setTrashTarget}
-                  onExternalDragEnter={(n) => setDragOverPath(n.path)}
-                  onExternalDragLeave={(n) => setDragOverPath((p) => (p === n.path ? null : p))}
-                  onExternalDrop={handleExternalDrop}
-                />
-              ))}
+              <g style={{ opacity: emerged ? 1 : 0, transition: "opacity 600ms ease-out" }}>
+                {regions.map((region) => (
+                  <MapRegion
+                    key={region.node.path}
+                    region={region}
+                    isSelected={selectedPath === region.node.path}
+                    isHovered={hoveredPath === region.node.path}
+                    isDropTarget={dragOverPath === region.node.path}
+                    searchActive={searchActive}
+                    searchMatches={region.node.name.toLowerCase().includes(trimmedQuery)}
+                    scale={transform.scale}
+                    onPointerEnterRegion={(n) => setHoveredPath(n.path)}
+                    onPointerLeaveRegion={() => setHoveredPath((p) => (p === region.node.path ? null : p))}
+                    onRequestRename={(n) => {
+                      setRenameTarget(n);
+                      setRenameValue(n.name);
+                    }}
+                    onRequestTrash={setTrashTarget}
+                    onExternalDragEnter={(n) => setDragOverPath(n.path)}
+                    onExternalDragLeave={(n) => setDragOverPath((p) => (p === n.path ? null : p))}
+                    onExternalDrop={handleExternalDrop}
+                  />
+                ))}
+              </g>
             </g>
           </svg>
         ) : null}
       </div>
+
+      {/* Fog of war — mist veiling the freshly-entered territory, dissolving outward from centre. */}
+      <div
+        className="pointer-events-none absolute inset-0 z-10"
+        style={{
+          background:
+            "radial-gradient(circle at 50% 50%, rgba(216,224,236,0) 0%, rgba(210,219,233,0) 28%, rgba(202,213,229,0.82) 62%, rgba(196,208,225,0.95) 100%)",
+          opacity: emerged ? 0 : 1,
+          transform: emerged ? "scale(1.5)" : "scale(0.7)",
+          transformOrigin: "center",
+          transition: "opacity 780ms ease-out, transform 820ms cubic-bezier(0.16,1,0.3,1)",
+        }}
+      />
+
+      {/* "You Are Here" pin dropped on the hovered territory. */}
+      {hoveredRegion ? (
+        <div
+          className="pointer-events-none absolute z-20"
+          style={{
+            left: transform.x + (hoveredRegion.rect.x + hoveredRegion.rect.w / 2) * transform.scale,
+            top: transform.y + (hoveredRegion.rect.y + hoveredRegion.rect.h / 2) * transform.scale,
+            transform: "translate(-50%, -100%)",
+          }}
+        >
+          <div className="cartographer-bob">
+            <svg width="28" height="38" viewBox="0 0 28 38" style={{ filter: "drop-shadow(0 3px 3px rgba(0,0,0,0.45))" }}>
+              <path
+                d="M14 37 C6 25 1.5 19.5 1.5 12.5 A12.5 12.5 0 1 1 26.5 12.5 C26.5 19.5 22 25 14 37 Z"
+                fill="#c0392b"
+                stroke="#f2ead6"
+                strokeWidth="2"
+              />
+              <circle cx="14" cy="12.5" r="4.5" fill="#f2ead6" />
+            </svg>
+          </div>
+        </div>
+      ) : null}
 
       {hoveredRegion && pointerPos ? (
         <div
@@ -300,7 +366,7 @@ export function MapCanvas({
         </div>
       ) : null}
 
-      <Compass className="absolute top-16 right-4 size-9 text-tertiary opacity-30 pointer-events-none" />
+      <CompassRose className="absolute top-5 right-5 z-10 w-40 h-40 pointer-events-none text-[#f2ead6] opacity-[0.16]" />
 
       <Minimap
         regions={regions}

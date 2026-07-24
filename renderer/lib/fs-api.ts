@@ -88,6 +88,12 @@ export async function movePath(source: string, destinationDir: string): Promise<
   return ipc().invoke<{ path: string }>("fs:move", { source, destinationDir });
 }
 
+/** Save a PNG snapshot (base64, no data-URL prefix) via a native save dialog. Returns null if canceled. */
+export async function saveSnapshot(pngBase64: string, suggestedName: string): Promise<{ path: string } | null> {
+  console.log("[Cartographer:ipc] fs:saveSnapshot invoke", { suggestedName, bytes: pngBase64.length });
+  return ipc().invoke<{ path: string } | null>("fs:saveSnapshot", { pngBase64, suggestedName });
+}
+
 /** Set the native window title (e.g. to the current root folder's name). */
 export async function setWindowTitle(title: string): Promise<void> {
   console.log("[Cartographer:ipc] window:setTitle invoke", { title });

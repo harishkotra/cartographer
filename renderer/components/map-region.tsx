@@ -2,7 +2,7 @@ import type { DragEvent } from "react";
 import { Lock, Waves, ArrowDownToLine } from "lucide-react";
 import type { FsNode } from "../lib/fs-api";
 import type { PositionedRegion } from "../lib/regions";
-import { getTerrain } from "../lib/terrain";
+import { getTerrain, elevatedStroke } from "../lib/terrain";
 import { RegionContextMenu } from "./region-context-menu";
 
 interface MapRegionProps {
@@ -42,8 +42,9 @@ export function MapRegion({
   onExternalDragLeave,
   onExternalDrop,
 }: MapRegionProps) {
-  const { node, rect, isDeepTerritory } = region;
+  const { node, rect, isDeepTerritory, depth } = region;
   const terrain = getTerrain(node.kind);
+  const strokeColor = elevatedStroke(node.kind, depth);
   const cx = rect.x + rect.w / 2;
   const cy = rect.y + rect.h / 2;
   const area = rect.w * rect.h;
@@ -122,10 +123,10 @@ export function MapRegion({
         width={rect.w}
         height={rect.h}
         rx={Math.min(rect.w, rect.h) * 0.04}
-        fill={terrain.fill}
+        fill={`url(#terrain-grad-${node.kind})`}
         fillOpacity={terrain.opacity}
-        stroke={terrain.stroke}
-        strokeWidth={Math.max(0.6 / scale, 0.15)}
+        stroke={strokeColor}
+        strokeWidth={Math.max((depth <= 1 ? 0.9 : 0.6) / scale, 0.15)}
         filter="url(#cartographer-wobble)"
       />
       {node.locked ? (

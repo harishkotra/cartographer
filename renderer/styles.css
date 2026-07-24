@@ -8,3 +8,33 @@
 @source "./**/*.{ts,tsx}";
 @source not "./preload.ts";
 @source not "./dev/**/*";
+
+/* "You Are Here" pin gentle bob. */
+@keyframes cartographer-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.cartographer-bob {
+  animation: cartographer-bob 1.6s ease-in-out infinite;
+}
+
+/* Terrain-key scroll unfurl. */
+@keyframes cartographer-unfurl {
+  from {
+    transform: scaleY(0.05);
+    opacity: 0;
+  }
+  to {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+.cartographer-unfurl {
+  transform-origin: top;
+  animation: cartographer-unfurl 380ms cubic-bezier(0.16, 1, 0.3, 1);
+}

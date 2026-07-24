@@ -8,6 +8,7 @@ import { ScanningView } from "../components/scanning-view";
 import * as fsApi from "../lib/fs-api";
 import type { FsNode, ScanProgress, ScanResult, SuggestedRoots } from "../lib/fs-api";
 import { buildRegions, type PositionedRegion, type SortBy } from "../lib/regions";
+import { buildSnapshotSvg, rasterizeSvg } from "../lib/snapshot";
 
 type Mode = "landing" | "scanning" | "map";
 
@@ -186,6 +187,30 @@ export function HomeView() {
     setSelectedPath(null);
   }, []);
 
+  const handleSnapshot = useCallback(async () => {
+    if (!currentNode || regions.length === 0 || containerSize.w <= 0 || containerSize.h <= 0) {
+      return;
+    }
+    try {
+      const now = new Date();
+      const subtitle = `Charted ${now.toLocaleDateString(undefined, { month: "long", year: "numeric" })}`;
+      const { svg, width, height } = buildSnapshotSvg(regions, {
+        rootName: currentNode.name || currentNode.path,
+        subtitle,
+        worldW: containerSize.w,
+        worldH: containerSize.h,
+      });
+      const dataUrl = await rasterizeSvg(svg, width, height, 2);
+      const base64 = dataUrl.split(",")[1] ?? "";
+      const safeName = (currentNode.name || "territory").replace(/[^\w.-]+/g, "-").replace(/^-+|-+$/g, "") || "territory";
+      const fileName = `${safeName}-map-${now.toISOString().slice(0, 10)}.png`;
+      const saved = await fsApi.saveSnapshot(base64, fileName);
+      console.log("[Cartographer:snapshot] done", { saved: saved?.path ?? null });
+    } catch (err) {
+      console.log("[Cartographer:snapshot] failed", { error: String(err) });
+    }
+  }, [currentNode, regions, containerSize]);
+
   const handleChangeRoot = useCallback(() => {
     console.log("[Cartographer:changeRoot]");
     setMode("landing");
@@ -212,6 +237,9 @@ export function HomeView() {
       } else if (meta && e.key.toLowerCase() === "r") {
         e.preventDefault();
         handleRefresh();
+      } else if (meta && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        void handleSnapshot();
       } else if (meta && e.key === "ArrowUp") {
         e.preventDefault();
         handleBack();
@@ -224,7 +252,7 @@ export function HomeView() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [mode, handleRefresh, handleBack]);
+  }, [mode, handleRefresh, handleBack, handleSnapshot]);
 
   return (
     <div className="h-full flex flex-col">
@@ -250,6 +278,7 @@ export function HomeView() {
             onSortChange={setSortBy}
             onRefresh={handleRefresh}
             onChangeRoot={handleChangeRoot}
+            onSnapshot={handleSnapshot}
           />
           <div ref={containerRef} className="flex-1 relative min-h-0">
             <MapCanvas
@@ -262,6 +291,7 @@ export function HomeView() {
               onDrillInto={handleDrillInto}
               searchQuery={searchQuery}
               onMutated={handleMutated}
+              emergenceKey={currentNode.path}
             />
           </div>
         </>

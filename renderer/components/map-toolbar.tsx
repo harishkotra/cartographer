@@ -11,7 +11,7 @@ import {
   ToolbarSearchButton,
   type ToolbarSearchButtonRef,
 } from "@glaze/core/components";
-import { ChevronRight, FolderOpen, RefreshCw } from "lucide-react";
+import { Camera, ChevronRight, FolderOpen, RefreshCw } from "lucide-react";
 import type { FsNode } from "../lib/fs-api";
 import type { SortBy } from "../lib/regions";
 
@@ -26,10 +26,11 @@ interface MapToolbarProps {
   onSortChange: (sort: SortBy) => void;
   onRefresh: () => void;
   onChangeRoot: () => void;
+  onSnapshot: () => void;
 }
 
 export const MapToolbar = forwardRef<ToolbarSearchButtonRef, MapToolbarProps>(function MapToolbar(
-  { drillPath, onCrumbClick, onBack, searchQuery, onSearchChange, matchCount, sortBy, onSortChange, onRefresh, onChangeRoot },
+  { drillPath, onCrumbClick, onBack, searchQuery, onSearchChange, matchCount, sortBy, onSortChange, onRefresh, onChangeRoot, onSnapshot },
   searchRef,
 ) {
   return (
@@ -70,6 +71,9 @@ export const MapToolbar = forwardRef<ToolbarSearchButtonRef, MapToolbarProps>(fu
           <SegmentedControlItem value="date">Date</SegmentedControlItem>
           <SegmentedControlItem value="name">Name</SegmentedControlItem>
         </SegmentedControl>
+        <Button variant="glass" size="large" iconOnly onClick={onSnapshot} aria-label="Export map snapshot">
+          <Camera className="size-4.5" />
+        </Button>
         <Button variant="glass" size="large" iconOnly onClick={onRefresh} aria-label="Refresh">
           <RefreshCw className="size-4.5" />
         </Button>
