@@ -3,9 +3,15 @@ node_modules/
 
 # Agent context (auto-generated, not worth versioning)
 .glaze_memory/
+.claude/
 
 # App icons (binary, auto-generated)
 app-icon.*
+
+# Build output
+build/
+dist/
+*.tsbuildinfo
 
 # OS files
 .DS_Store
@@ -13,6 +19,15 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# Editor
+.vscode/
+.idea/
 
 # Glaze agent temporary files
 tmp/*
