@@ -8,9 +8,10 @@ import * as path from "path";
 import { fileURLToPath } from "url";
 
 import { appHandlers } from "./app.js";
+import { registerFsHandlers } from "./fs.js";
 import { getSettingsWindow, openSettingsWindow } from "../windows/settings-window.js";
 
-import { ipcMain, logger } from "@glaze/core/backend";
+import { BrowserWindow, ipcMain, logger } from "@glaze/core/backend";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -37,6 +38,17 @@ export function registerHandlers(): void {
   ipcMain.handle("window:closeSettings", async (_event) => {
     getSettingsWindow()?.close();
   });
+
+  // Set the calling window's title bar (used to reflect the current root folder).
+  ipcMain.handle("window:setTitle", async (event, title: unknown) => {
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win && typeof title === "string") {
+      win.setTitle(title);
+    }
+  });
+
+  // Cartographer file-system handlers (scan, file operations, cache).
+  registerFsHandlers();
 
   logger.info("handlers", "✓ IPC handlers registered");
 

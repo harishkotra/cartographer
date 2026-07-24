@@ -8,7 +8,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { fileURLToPath } from "url";
 
-import { app, BrowserWindow, Menu, logger, initDevToolsButtonState } from "@glaze/core/backend";
+import { app, BrowserWindow, Menu, nativeTheme, logger, initDevToolsButtonState } from "@glaze/core/backend";
 
 import { registerHandlers } from "./handlers/index.js";
 import { getPreloadPath, getWindowUrl } from "./windows/window-paths.js";
@@ -59,11 +59,11 @@ async function createMainWindow() {
   // In production: __dirname = build/main, package.json is at ../../package.json
   const packageJsonPath = path.join(__dirname, "..", "..", "package.json");
 
-  const minWindowWidth = 390;
-  const minWindowHeight = 456;
-  const windowWidth = 1000;
-  const windowHeight = 700;
-  let windowTitle = "Glaze App";
+  const minWindowWidth = 900;
+  const minWindowHeight = 600;
+  const windowWidth = 1240;
+  const windowHeight = 820;
+  let windowTitle = "Cartographer";
 
   try {
     if (fs.existsSync(packageJsonPath)) {
@@ -88,6 +88,7 @@ async function createMainWindow() {
     minHeight: minWindowHeight,
     title: windowTitle,
     show: false, // Don't show until WebView is ready (prevents flickering)
+    backgroundColor: "#0a0f1a", // Deep-ocean navy so there's no white flash before the map paints.
     webPreferences: {
       preload: getPreloadPath(),
     },
@@ -216,6 +217,13 @@ app.whenReady().then(async () => {
 
   await devHarness?.runParityAutotestIfRequested();
   await appAiDevHarness?.runAppAiAutotest();
+
+  // Cartographer's cartographic aesthetic is designed dark-first.
+  try {
+    nativeTheme.themeSource = "dark";
+  } catch (error) {
+    logger.warn("main", "Failed to set dark theme source", { error });
+  }
 
   await setupApplicationMenu();
 
