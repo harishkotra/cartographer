@@ -18,8 +18,13 @@ interface Weighted<T> {
   area: number;
 }
 
-/** Fraction of the total rect area guaranteed to the smallest item, so tiny files stay visible as pebbles. */
-const MIN_AREA_FRACTION_DEFAULT = 0.006;
+/**
+ * Fraction of the total rect area guaranteed to the smallest item, so tiny files stay visible as
+ * pebbles. Kept small: a folder with hundreds of tiny files would otherwise have this floor (not
+ * their real size) dominate the layout, painting a flat grid of identical squares instead of
+ * terrain whose landmass reflects actual size.
+ */
+const MIN_AREA_FRACTION_DEFAULT = 0.0015;
 
 function rowWorstAspect(row: Weighted<unknown>[], sideLength: number): number {
   if (sideLength <= 0) {

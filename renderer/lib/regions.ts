@@ -36,9 +36,9 @@ function hasMoreToShow(node: FsNode): boolean {
 /** Ocean channel carved around each cell so siblings read as distinct islands. Shrinks with depth. */
 function oceanMargin(depth: number): number {
   if (depth <= 1) return 3;
-  if (depth === 2) return 1.6;
-  if (depth === 3) return 0.9;
-  return 0.5;
+  if (depth === 2) return 2.2;
+  if (depth === 3) return 1.3;
+  return 0.8;
 }
 
 function insetRect(r: Rect, m: number): Rect {

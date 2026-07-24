@@ -55,6 +55,9 @@ export function MapRegion({
   const hPx = rect.h * scale;
   const labelFits = wPx > 52 && hPx > 22;
   const showLabel = (labelFits || isHovered) && wPx > 26 && hPx > 12;
+  // Status icons (lock/error/dive-deeper) need real room too — otherwise clusters of tiny
+  // "more inside" cells paint a soup of overlapping glyphs instead of readable terrain.
+  const showIcon = (wPx > 30 && hPx > 30) || isHovered;
   const fontSize = clamp(Math.sqrt(area) * 0.15, 8, 20) / Math.max(scale, 0.001);
 
   const rawLabel = node.error ? "Lost at sea" : node.empty ? "Empty" : isDeepTerritory ? "Dive Deeper" : node.name;
@@ -166,15 +169,15 @@ export function MapRegion({
         />
       ) : null}
 
-      {node.locked ? (
+      {showIcon && node.locked ? (
         <g transform={`translate(${cx - 8} ${cy - 8})`}>
           <Lock width={16} height={16} color="#d8dde5" />
         </g>
-      ) : node.error ? (
+      ) : showIcon && node.error ? (
         <g transform={`translate(${cx - 8} ${cy - 10})`}>
           <Waves width={16} height={16} color="#d8dde5" />
         </g>
-      ) : isDeepTerritory ? (
+      ) : showIcon && isDeepTerritory ? (
         <g transform={`translate(${cx - 8} ${cy - 10})`}>
           <ArrowDownToLine width={16} height={16} color="#f2ead6" />
         </g>
@@ -183,7 +186,7 @@ export function MapRegion({
       {showLabel ? (
         <text
           x={cx}
-          y={node.locked || node.error || isDeepTerritory ? cy + fontSize * 0.9 : cy + fontSize * 0.35}
+          y={showIcon && (node.locked || node.error || isDeepTerritory) ? cy + fontSize * 0.9 : cy + fontSize * 0.35}
           textAnchor="middle"
           fontFamily="var(--font-serif, Georgia, serif)"
           fontSize={fontSize}
